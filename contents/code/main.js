@@ -1,10 +1,21 @@
-var MONITOR_1_NAME = "MONITOR_1_NAME";
-var MONITOR_2_NAME = "MONITOR_2_NAME";
+var MONITOR_1_NAME = "HDMI-A-1";
+var MONITOR_2_NAME = "DP-2";
+
+// KWin resolves the "Switch to Screen N" shortcut with its own output order.
+// That order is the output list sorted by output priority. The property
+// "workspace.screens" is unsorted and can use a different order.
+function orderedScreens() {
+  if (workspace.screenOrder && workspace.screenOrder.length > 0) {
+    return workspace.screenOrder;
+  }
+  return workspace.screens;
+}
 
 function outputByName(name) {
-  for (var index = 0; index < workspace.screens.length; ++index) {
-    if (workspace.screens[index].name === name) {
-      return workspace.screens[index];
+  var screens = orderedScreens();
+  for (var index = 0; index < screens.length; ++index) {
+    if (screens[index].name === name) {
+      return screens[index];
     }
   }
   return null;
@@ -33,14 +44,16 @@ function focusTopWindowOn(output, desktop) {
       windowIsOnDesktop(window, desktop)
     ) {
       workspace.activeWindow = window;
-      return;
+      return true;
     }
   }
+  return false;
 }
 
 function screenIndex(output) {
-  for (var index = 0; index < workspace.screens.length; ++index) {
-    if (workspace.screens[index] === output) {
+  var screens = orderedScreens();
+  for (var index = 0; index < screens.length; ++index) {
+    if (screens[index] === output) {
       return index;
     }
   }
@@ -58,7 +71,21 @@ function invokeKWinShortcut(name, callback) {
   );
 }
 
-function focusOutputAndMovePointer(output) {
+function movePointerToActiveOutput() {
+  invokeKWinShortcut("MoveMouseToCenter");
+}
+
+function focusOutputAndMovePointer(output, windowFocused) {
+  // Activating a window makes its output the active output. "MoveMouseToCenter"
+  // then warps the pointer to the center of the active output. This path uses
+  // no screen index, so it cannot select the wrong monitor.
+  if (windowFocused && workspace.activeScreen === output) {
+    movePointerToActiveOutput();
+    return;
+  }
+
+  // No window was activated on the target output. Use the index-based shortcut
+  // as a fallback. The index must come from the same order that KWin uses.
   var index = screenIndex(output);
   if (index < 0 || index > 7) {
     print("Per-monitor desktops: cannot focus output index " + index);
@@ -66,7 +93,7 @@ function focusOutputAndMovePointer(output) {
   }
 
   invokeKWinShortcut("Switch to Screen " + index, function () {
-    invokeKWinShortcut("MoveMouseToCenter");
+    movePointerToActiveOutput();
   });
 }
 
@@ -90,8 +117,8 @@ function selectDesktop(preferredOutputName, fallbackOutputName, desktopNumber) {
   }
 
   workspace.setCurrentDesktopForScreen(desktop, output);
-  focusTopWindowOn(output, desktop);
-  focusOutputAndMovePointer(output);
+  var windowFocused = focusTopWindowOn(output, desktop);
+  focusOutputAndMovePointer(output, windowFocused);
 }
 
 function bind(
@@ -133,25 +160,41 @@ bind(
 );
 bind(
   "per-monitor-desktop-4",
-  "Monitor 2: switch to desktop 1",
+  "Monitor 1: switch to desktop 4",
   "Meta+4",
+  MONITOR_1_NAME,
+  MONITOR_2_NAME,
+  4,
+);
+bind(
+  "per-monitor-desktop-5",
+  "Monitor 2: switch to desktop 1",
+  "Meta+Q",
   MONITOR_2_NAME,
   MONITOR_1_NAME,
   1,
 );
 bind(
-  "per-monitor-desktop-5",
+  "per-monitor-desktop-6",
   "Monitor 2: switch to desktop 2",
-  "Meta+5",
+  "Meta+W",
   MONITOR_2_NAME,
   MONITOR_1_NAME,
   2,
 );
 bind(
-  "per-monitor-desktop-6",
+  "per-monitor-desktop-7",
   "Monitor 2: switch to desktop 3",
-  "Meta+6",
+  "Meta+E",
   MONITOR_2_NAME,
   MONITOR_1_NAME,
   3,
+);
+bind(
+  "per-monitor-desktop-8",
+  "Monitor 2: switch to desktop 4",
+  "Meta+R",
+  MONITOR_2_NAME,
+  MONITOR_1_NAME,
+  4,
 );
