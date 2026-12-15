@@ -2,9 +2,9 @@
   "KPlugin": {
     "Id": "per-monitor-desktops",
     "Name": "Per-monitor desktop shortcuts",
-    "Description": "Select a desktop and focus a window on a named monitor.",
+    "Description": "Select a desktop on a connected monitor with user-assigned shortcuts.",
     "Icon": "preferences-system-windows",
-    "Version": "1.4",
+    "Version": "1.5",
     "License": "MIT"
   },
   "X-Plasma-API": "javascript",

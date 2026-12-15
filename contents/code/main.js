@@ -1,6 +1,3 @@
-var MONITOR_1_NAME = "HDMI-A-1";
-var MONITOR_2_NAME = "DP-2";
-
 // KWin resolves the "Switch to Screen N" shortcut with its own output order.
 // That order is the output list sorted by output priority. The property
 // "workspace.screens" is unsorted and can use a different order.
@@ -97,22 +94,21 @@ function focusOutputAndMovePointer(output, windowFocused) {
   });
 }
 
-function selectDesktop(preferredOutputName, fallbackOutputName, desktopNumber) {
-  var output =
-    outputByName(preferredOutputName) || outputByName(fallbackOutputName);
+function selectDesktop(outputName, desktopNumber) {
+  var output = outputByName(outputName);
   var desktop = workspace.desktops[desktopNumber - 1];
 
   if (!output) {
-    print(
-      "Per-monitor desktops: neither output is available: " +
-        preferredOutputName +
-        ", " +
-        fallbackOutputName,
-    );
+    print("Per-monitor desktops: output is not available: " + outputName);
     return;
   }
   if (!desktop) {
-    print("Per-monitor desktops: desktop " + desktopNumber + " does not exist");
+    print(
+      "Per-monitor desktops: desktop " +
+        desktopNumber +
+        " does not exist on " +
+        outputName,
+    );
     return;
   }
 
@@ -121,80 +117,32 @@ function selectDesktop(preferredOutputName, fallbackOutputName, desktopNumber) {
   focusOutputAndMovePointer(output, windowFocused);
 }
 
-function bind(
-  name,
-  description,
-  sequence,
-  preferredOutputName,
-  fallbackOutputName,
-  desktopNumber,
-) {
-  registerShortcut(name, description, sequence, function () {
-    selectDesktop(preferredOutputName, fallbackOutputName, desktopNumber);
+function outputLabel(output) {
+  var model = output.model || output.manufacturer;
+  if (model) {
+    return model + " (" + output.name + ")";
+  }
+  return output.name;
+}
+
+function registerForOutput(output, desktopNumber) {
+  var outputName = output.name;
+  var description =
+    "Per-monitor desktops: " +
+    outputLabel(output) +
+    ": Switch to desktop " +
+    desktopNumber;
+  var actionId =
+    "per-monitor-desktop-" + outputName + "-" + desktopNumber;
+
+  registerShortcut(actionId, description, "", function () {
+    selectDesktop(outputName, desktopNumber);
   });
 }
 
-bind(
-  "per-monitor-desktop-1",
-  "Monitor 1: switch to desktop 1",
-  "Meta+1",
-  MONITOR_1_NAME,
-  MONITOR_2_NAME,
-  1,
-);
-bind(
-  "per-monitor-desktop-2",
-  "Monitor 1: switch to desktop 2",
-  "Meta+2",
-  MONITOR_1_NAME,
-  MONITOR_2_NAME,
-  2,
-);
-bind(
-  "per-monitor-desktop-3",
-  "Monitor 1: switch to desktop 3",
-  "Meta+3",
-  MONITOR_1_NAME,
-  MONITOR_2_NAME,
-  3,
-);
-bind(
-  "per-monitor-desktop-4",
-  "Monitor 1: switch to desktop 4",
-  "Meta+4",
-  MONITOR_1_NAME,
-  MONITOR_2_NAME,
-  4,
-);
-bind(
-  "per-monitor-desktop-5",
-  "Monitor 2: switch to desktop 1",
-  "Meta+Q",
-  MONITOR_2_NAME,
-  MONITOR_1_NAME,
-  1,
-);
-bind(
-  "per-monitor-desktop-6",
-  "Monitor 2: switch to desktop 2",
-  "Meta+W",
-  MONITOR_2_NAME,
-  MONITOR_1_NAME,
-  2,
-);
-bind(
-  "per-monitor-desktop-7",
-  "Monitor 2: switch to desktop 3",
-  "Meta+E",
-  MONITOR_2_NAME,
-  MONITOR_1_NAME,
-  3,
-);
-bind(
-  "per-monitor-desktop-8",
-  "Monitor 2: switch to desktop 4",
-  "Meta+R",
-  MONITOR_2_NAME,
-  MONITOR_1_NAME,
-  4,
-);
+var screens = workspace.screens;
+for (var screenIndexValue = 0; screenIndexValue < screens.length; ++screenIndexValue) {
+  for (var desktopNumber = 1; desktopNumber <= 4; ++desktopNumber) {
+    registerForOutput(screens[screenIndexValue], desktopNumber);
+  }
+}
